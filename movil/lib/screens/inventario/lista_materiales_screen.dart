@@ -101,7 +101,7 @@ class _ListaMaterialesScreenState extends ConsumerState<ListaMaterialesScreen> {
             IconButton(
               icon: const Icon(PhosphorIconsRegular.plusCircle, size: 24),
               tooltip: 'Registrar Entrada',
-              onPressed: () => context.push('/inventario/entrada'),
+              onPressed: () => context.push('/inventario/registrar-entrada'),
             ),
         ],
       ),
@@ -192,7 +192,7 @@ class _ListaMaterialesScreenState extends ConsumerState<ListaMaterialesScreen> {
                             if (puedeRegistrarEntrada) ...[
                               const SizedBox(height: 16),
                               ElevatedButton.icon(
-                                onPressed: () => context.push('/inventario/entrada'),
+                                onPressed: () => context.push('/inventario/registrar-entrada'),
                                 icon: const Icon(PhosphorIconsRegular.plus),
                                 label: const Text('Registrar primera entrada'),
                               ),
@@ -275,7 +275,7 @@ class _ListaMaterialesScreenState extends ConsumerState<ListaMaterialesScreen> {
               ),
               onPressed: () async {
                 if (puedeRegistrarEntrada) {
-                  await context.push('/inventario/entrada');
+                  await context.push('/inventario/registrar-entrada');
                   if (context.mounted) {
                     ref.invalidate(materialesFiltradosProvider);
                     ref.invalidate(materialesAdminProvider);

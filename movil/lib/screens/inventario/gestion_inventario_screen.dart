@@ -118,7 +118,7 @@ class _GestionInventarioScreenState extends ConsumerState<GestionInventarioScree
                     ),
                   ),
                   ElevatedButton.icon(
-                    onPressed: () => context.push('/inventario/entrada'),
+                    onPressed: () => context.push('/inventario/registrar-entrada'),
                     icon: const Icon(PhosphorIconsRegular.plus, size: 14),
                     label: const Text('Stock'),
                     style: ElevatedButton.styleFrom(
@@ -251,20 +251,27 @@ class _GestionInventarioScreenState extends ConsumerState<GestionInventarioScree
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               const SizedBox(height: 4),
-                              Row(
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
                                 children: [
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                     decoration: BoxDecoration(
-                                      color: Colors.grey.withValues(alpha: 0.12),
+                                      color: Theme.of(context).brightness == Brightness.dark
+                                          ? Colors.white.withValues(alpha: 0.10)
+                                          : Colors.grey.withValues(alpha: 0.14),
                                       borderRadius: BorderRadius.circular(4),
                                     ),
                                     child: Text(
                                       mat.areaNombre.isNotEmpty ? mat.areaNombre : 'Área #${mat.areaId}',
-                                      style: CeosTheme.dataMono(fontSize: 10, color: Colors.grey[800]),
+                                      style: CeosTheme.dataMono(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w600,
+                                        color: context.textPrimary,
+                                      ),
                                     ),
                                   ),
-                                  const SizedBox(width: 6),
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                     decoration: BoxDecoration(
@@ -281,7 +288,7 @@ class _GestionInventarioScreenState extends ConsumerState<GestionInventarioScree
                               const SizedBox(height: 4),
                               Text(
                                 'Stock: ${mat.stockTotal} ${mat.unidadMedida} (Mín: ${mat.stockMinimo})',
-                                style: CeosTheme.body(fontSize: 11, color: CeosColors.lightTextSecondary),
+                                style: CeosTheme.body(fontSize: 11, color: context.textSecondary),
                               ),
                             ],
                           ),

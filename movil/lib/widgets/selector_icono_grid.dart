@@ -49,11 +49,12 @@ class _SelectorIconoGridState extends State<SelectorIconoGrid> {
       builder: (context, constraints) {
         final bool hasBoundedHeight = constraints.hasBoundedHeight;
 
+        final bool isDark = Theme.of(context).brightness == Brightness.dark;
         final Widget gridContent = _filteredIcons.isEmpty
             ? Center(
                 child: Text(
                   'No se encontraron íconos',
-                  style: CeosTheme.body(color: CeosColors.lightTextMuted),
+                  style: CeosTheme.body(color: context.textMuted),
                 ),
               )
             : GridView.builder(
@@ -76,13 +77,17 @@ class _SelectorIconoGridState extends State<SelectorIconoGrid> {
                     child: Container(
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? CeosColors.areaOdontologia.withValues(alpha: 0.15)
-                            : Theme.of(context).cardColor,
+                            ? CeosColors.areaOdontologia.withValues(alpha: 0.18)
+                            : (isDark
+                                ? Colors.white.withValues(alpha: 0.06)
+                                : Theme.of(context).cardColor),
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
                           color: isSelected
                               ? CeosColors.areaOdontologia
-                              : Colors.grey.withValues(alpha: 0.25),
+                              : (isDark
+                                  ? Colors.white.withValues(alpha: 0.16)
+                                  : Colors.grey.withValues(alpha: 0.25)),
                           width: isSelected ? 2 : 1,
                         ),
                       ),
@@ -94,7 +99,7 @@ class _SelectorIconoGridState extends State<SelectorIconoGrid> {
                             size: 24,
                             color: isSelected
                                 ? CeosColors.areaOdontologia
-                                : CeosColors.lightTextPrimary,
+                                : context.textPrimary,
                           ),
                           const SizedBox(height: 4),
                           Text(
@@ -104,7 +109,7 @@ class _SelectorIconoGridState extends State<SelectorIconoGrid> {
                               fontSize: 10,
                               color: isSelected
                                   ? CeosColors.areaOdontologia
-                                  : CeosColors.lightTextSecondary,
+                                  : context.textSecondary,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,

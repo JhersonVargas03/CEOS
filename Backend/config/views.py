@@ -16,8 +16,12 @@ def health_check(request):
     try:
         connection.ensure_connection()
         with connection.cursor() as cursor:
-            cursor.execute("SELECT 1;")
-            cursor.fetchone()
+            try:
+                cursor.execute("SELECT 1 FROM django_migrations LIMIT 1;")
+                cursor.fetchone()
+            except Exception:
+                cursor.execute("SELECT 1;")
+                cursor.fetchone()
     except Exception as e:
         db_status = "error"
         db_error = str(e)

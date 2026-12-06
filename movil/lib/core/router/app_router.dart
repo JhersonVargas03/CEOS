@@ -112,6 +112,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   // Definida dentro del provider para que sea unica por instancia y no
   // choque entre rebuilds (evita "GlobalKey used multiple times").
   final rootKey = GlobalKey<NavigatorState>();
+  final shellKey = GlobalKey<NavigatorState>();
 
   return GoRouter(
     navigatorKey: rootKey,
@@ -169,6 +170,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         redirect: (context, state) => '/home',
       ),
       ShellRoute(
+        navigatorKey: shellKey,
         builder: (context, state, child) => ShellPrincipal(
           location: state.matchedLocation,
           child: child,
@@ -223,6 +225,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
           return DetalleMaterialScreen(materialId: id);
+        },
+      ),
+      GoRoute(
+        path: '/inventario/registrar-entrada',
+        parentNavigatorKey: rootKey,
+        builder: (context, state) {
+          final matId = int.tryParse(state.uri.queryParameters['materialId'] ?? '');
+          return NuevaEntradaScreen(initialMaterialId: matId);
+        },
+      ),
+      GoRoute(
+        path: '/inventario/registrar-salida',
+        parentNavigatorKey: rootKey,
+        builder: (context, state) {
+          final matId = int.tryParse(state.uri.queryParameters['materialId'] ?? '');
+          return NuevaSalidaScreen(initialMaterialId: matId);
         },
       ),
       GoRoute(

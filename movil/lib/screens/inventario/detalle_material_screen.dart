@@ -287,7 +287,7 @@ class _DetalleMaterialScreenState extends ConsumerState<DetalleMaterialScreen>
                           icon: const Icon(PhosphorIconsRegular.arrowSquareIn, size: 18),
                           label: const Text('Entrada'),
                           onPressed: () async {
-                            await context.push('/inventario/entrada?materialId=${mat.id}');
+                            await context.push('/inventario/registrar-entrada?materialId=${mat.id}');
                             _cargarDetalle();
                           },
                         ),
@@ -306,7 +306,7 @@ class _DetalleMaterialScreenState extends ConsumerState<DetalleMaterialScreen>
                           label: const Text('Salida'),
                           onPressed: mat.stockTotal > 0
                               ? () async {
-                                  await context.push('/inventario/salida?materialId=${mat.id}');
+                                  await context.push('/inventario/registrar-salida?materialId=${mat.id}');
                                   _cargarDetalle();
                                 }
                               : null,
@@ -354,7 +354,7 @@ class _DetalleMaterialScreenState extends ConsumerState<DetalleMaterialScreen>
               const SizedBox(height: 12),
               ElevatedButton.icon(
                 onPressed: () async {
-                  await context.push('/inventario/entrada?materialId=${_material!.id}');
+                  await context.push('/inventario/registrar-entrada?materialId=${_material!.id}');
                   if (mounted) _cargarDetalle();
                 },
                 icon: const Icon(PhosphorIconsRegular.plus),
