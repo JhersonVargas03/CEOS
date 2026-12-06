@@ -8,6 +8,7 @@ import '../../core/theme/ceos_theme.dart';
 import '../../models/inventario_models.dart';
 import '../../providers/inventario_providers.dart';
 import '../../providers/storage_provider.dart';
+import '../../widgets/botones_cantidad_rapida.dart';
 import '../../widgets/selector_area.dart';
 import '../../widgets/selector_material_modal.dart';
 
@@ -194,7 +195,10 @@ class _CrearSolicitudScreenState extends ConsumerState<CrearSolicitudScreen> {
         ),
         title: const Text('Crear Solicitud de Material'),
       ),
-      body: SafeArea(
+      body: GestureDetector(
+        onTap: () => FocusScope.of(context).unfocus(),
+        behavior: HitTestBehavior.translucent,
+        child: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -440,6 +444,7 @@ class _CrearSolicitudScreenState extends ConsumerState<CrearSolicitudScreen> {
                       : (_materialSeleccionado?.unidadMedida ?? 'unidades'),
                 ),
               ),
+              BotonesCantidadRapida(controller: _cantidadController),
 
               const SizedBox(height: 16),
 
@@ -485,6 +490,7 @@ class _CrearSolicitudScreenState extends ConsumerState<CrearSolicitudScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

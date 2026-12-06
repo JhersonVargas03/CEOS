@@ -65,11 +65,11 @@ class CredencialesGeneradasScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Usuario:', style: CeosTheme.body(color: CeosColors.lightTextSecondary)),
+                    Text('Usuario:', style: CeosTheme.body(color: context.textSecondary)),
                     const SizedBox(height: 4),
                     Text(username, style: CeosTheme.heading(fontSize: 16, fontWeight: FontWeight.bold)),
                     const Divider(height: 24),
-                    Text('Contraseña Temporal:', style: CeosTheme.body(color: CeosColors.lightTextSecondary)),
+                    Text('Contraseña Temporal:', style: CeosTheme.body(color: context.textSecondary)),
                     const SizedBox(height: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),

@@ -90,7 +90,12 @@ class NotificacionListView(APIView):
             elif leida_str.lower() in ['true', '1']:
                 qs = qs.filter(leida=True)
 
-        return Response(NotificacionAppSerializer(qs, many=True).data)
+        try:
+            limit = min(max(int(request.query_params.get('limit', 200)), 1), 500)
+        except (TypeError, ValueError):
+            limit = 200
+
+        return Response(NotificacionAppSerializer(qs[:limit], many=True).data)
 
 
 class NotificacionMarcarLeidaView(APIView):

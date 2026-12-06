@@ -111,7 +111,7 @@ class _ConfiguracionSistemaScreenState extends ConsumerState<ConfiguracionSistem
                 const SizedBox(height: 6),
                 Text(
                   'Esta pantalla sólo puede ser consultada y configurada por la cuenta Superadmin.',
-                  style: CeosTheme.body(color: CeosColors.lightTextSecondary),
+                  style: CeosTheme.body(color: context.textSecondary),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 28),
@@ -131,7 +131,7 @@ class _ConfiguracionSistemaScreenState extends ConsumerState<ConfiguracionSistem
                     ),
                     subtitle: Text(
                       'Toca para comprobar actualizaciones en el servidor',
-                      style: CeosTheme.body(fontSize: 12, color: CeosColors.lightTextMuted),
+                      style: CeosTheme.body(fontSize: 12, color: context.textMuted),
                     ),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () => AppUpdateService.checkForUpdates(context, showNoUpdateMessage: true),
@@ -188,7 +188,6 @@ class _ConfiguracionSistemaScreenState extends ConsumerState<ConfiguracionSistem
     }
 
     final config = _config!;
-    final esTelegram = config.canalActivo.toLowerCase().contains('tele');
     final twilioConfigurado = config.twilioConfigurado;
 
     return Scaffold(
@@ -213,7 +212,7 @@ class _ConfiguracionSistemaScreenState extends ConsumerState<ConfiguracionSistem
               const SizedBox(height: 6),
               Text(
                 'Define por qué canal el sistema envía reportes, códigos OTP y backups automáticos.',
-                style: CeosTheme.body(fontSize: 12, color: CeosColors.lightTextSecondary),
+                style: CeosTheme.body(fontSize: 12, color: context.textSecondary),
               ),
               const SizedBox(height: 14),
 
@@ -272,7 +271,7 @@ class _ConfiguracionSistemaScreenState extends ConsumerState<ConfiguracionSistem
               const SizedBox(height: 6),
               Text(
                 'Envío programado de alertas de stock crítico y vencimiento próximo.',
-                style: CeosTheme.body(fontSize: 12, color: CeosColors.lightTextSecondary),
+                style: CeosTheme.body(fontSize: 12, color: context.textSecondary),
               ),
               const SizedBox(height: 14),
 
@@ -287,7 +286,7 @@ class _ConfiguracionSistemaScreenState extends ConsumerState<ConfiguracionSistem
                   ),
                   subtitle: Text(
                     'Nota: El cálculo interno de alertas en el dashboard seguirá funcionando incluso si se apaga el envío diario.',
-                    style: CeosTheme.body(fontSize: 12, color: CeosColors.lightTextMuted),
+                    style: CeosTheme.body(fontSize: 12, color: context.textMuted),
                   ),
                   onChanged: _toggleAlertas,
                 ),
@@ -302,7 +301,7 @@ class _ConfiguracionSistemaScreenState extends ConsumerState<ConfiguracionSistem
               const SizedBox(height: 6),
               Text(
                 'Comprueba si existe una versión más reciente de CEOS disponible para instalar.',
-                style: CeosTheme.body(fontSize: 12, color: CeosColors.lightTextSecondary),
+                style: CeosTheme.body(fontSize: 12, color: context.textSecondary),
               ),
               const SizedBox(height: 14),
 
@@ -322,7 +321,7 @@ class _ConfiguracionSistemaScreenState extends ConsumerState<ConfiguracionSistem
                   ),
                   subtitle: Text(
                     'Toca para comprobar actualizaciones en el servidor',
-                    style: CeosTheme.body(fontSize: 12, color: CeosColors.lightTextMuted),
+                    style: CeosTheme.body(fontSize: 12, color: context.textMuted),
                   ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => AppUpdateService.checkForUpdates(context, showNoUpdateMessage: true),

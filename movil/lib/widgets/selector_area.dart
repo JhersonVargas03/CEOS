@@ -88,7 +88,7 @@ class SelectorArea extends ConsumerWidget {
                               FiltroMateriales(areaId: area.id);
                           onAreaSelected?.call(area);
                           if (navegarAlSeleccionar && context.mounted) {
-                            context.push('/inventario');
+                            context.go('/inventario');
                           }
                         }
                       },

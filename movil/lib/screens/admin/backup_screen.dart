@@ -22,7 +22,6 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
   bool _isLoading = true;
   bool _generando = false;
   String? _errorMessage;
-  String? _tareaEnProcesoId;
   Timer? _pollingTimer;
 
   @override
@@ -89,7 +88,6 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       final tareaId = res['tarea_id'] as String? ?? res['id']?.toString();
 
       if (tareaId != null) {
-        _tareaEnProcesoId = tareaId;
         _iniciarPollingEstado(tareaId);
       } else {
         setState(() => _generando = false);
@@ -125,7 +123,6 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
           timer.cancel();
           setState(() {
             _generando = false;
-            _tareaEnProcesoId = null;
           });
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -139,7 +136,6 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
           setState(() {
             _generando = false;
             _errorMessage = 'Falló la generación del backup: ${estadoData["error"]}';
-            _tareaEnProcesoId = null;
           });
           _cargarHistorial();
         }
@@ -167,7 +163,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                 const SizedBox(height: 16),
                 Text('Acceso Exclusivo Superadmin', style: CeosTheme.heading(fontSize: 16, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 6),
-                Text('Solo la cuenta Superadmin puede generar o consultar backups.', style: CeosTheme.body(color: CeosColors.lightTextSecondary)),
+                Text('Solo la cuenta Superadmin puede generar o consultar backups.', style: CeosTheme.body(color: context.textSecondary)),
               ],
             ),
           ),
@@ -212,7 +208,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                       const SizedBox(height: 4),
                       Text(
                         'Protege todos los datos de la clínica antes de cambios importantes. Se genera y envía automáticamente a Telegram.',
-                        style: CeosTheme.body(fontSize: 12, color: CeosColors.lightTextSecondary),
+                        style: CeosTheme.body(fontSize: 12, color: context.textSecondary),
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 16),
@@ -248,7 +244,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                       padding: const EdgeInsets.all(24),
                       child: Text(
                         'Aún no se han generado copias de seguridad.',
-                        style: CeosTheme.body(color: CeosColors.lightTextMuted),
+                        style: CeosTheme.body(color: context.textMuted),
                       ),
                     ),
                   )
@@ -283,7 +279,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                           ),
                           subtitle: Text(
                             'Fecha: ${b.creadoEn}',
-                            style: CeosTheme.body(fontSize: 12, color: CeosColors.lightTextSecondary),
+                            style: CeosTheme.body(fontSize: 12, color: context.textSecondary),
                           ),
                           trailing: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),

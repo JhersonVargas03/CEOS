@@ -51,7 +51,7 @@ class NotificacionesScreen extends ConsumerWidget {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text('Error: $e'),
+                      content: Text(AppException.friendlyMessage(e)),
                       backgroundColor: CeosColors.statusDanger,
                     ),
                   );
@@ -73,10 +73,10 @@ class NotificacionesScreen extends ConsumerWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(
+                        Icon(
                           PhosphorIconsRegular.bellSlash,
                           size: 48,
-                          color: CeosColors.lightTextMuted,
+                          color: context.textMuted,
                         ),
                         const SizedBox(height: 12),
                         Text(
@@ -118,7 +118,7 @@ class NotificacionesScreen extends ConsumerWidget {
                         children: [
                           Text(notif.mensaje, style: CeosTheme.body(fontSize: 12)),
                           const SizedBox(height: 4),
-                          Text(notif.creadoEn, style: CeosTheme.dataMono(fontSize: 10, color: CeosColors.lightTextMuted)),
+                          Text(notif.creadoEn, style: CeosTheme.dataMono(fontSize: 10, color: context.textMuted)),
                         ],
                       ),
                       trailing: isUnread

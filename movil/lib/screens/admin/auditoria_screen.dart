@@ -166,7 +166,7 @@ class _AuditoriaScreenState extends ConsumerState<AuditoriaScreen> {
     if (iso == null) return '—';
     try {
       final dt = DateTime.parse(iso).toLocal();
-      final pad = (int n) => n.toString().padLeft(2, '0');
+      String pad(int n) => n.toString().padLeft(2, '0');
       return '${pad(dt.day)}/${pad(dt.month)}/${dt.year} ${pad(dt.hour)}:${pad(dt.minute)}';
     } catch (_) {
       return iso;
@@ -317,7 +317,7 @@ class _AuditoriaScreenState extends ConsumerState<AuditoriaScreen> {
                       '$_total registros encontrados',
                       style: CeosTheme.body(
                         fontSize: 12,
-                        color: CeosColors.lightTextSecondary,
+                        color: context.textSecondary,
                       ),
                     ),
                   ],
@@ -346,7 +346,7 @@ class _AuditoriaScreenState extends ConsumerState<AuditoriaScreen> {
                               const SizedBox(height: 4),
                               Text(
                                 _errorMessage!,
-                                style: CeosTheme.body(fontSize: 12, color: CeosColors.lightTextSecondary),
+                                style: CeosTheme.body(fontSize: 12, color: context.textSecondary),
                                 textAlign: TextAlign.center,
                               ),
                               const SizedBox(height: 16),
@@ -362,10 +362,10 @@ class _AuditoriaScreenState extends ConsumerState<AuditoriaScreen> {
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  const Icon(
+                                  Icon(
                                     PhosphorIconsRegular.clipboardText,
                                     size: 48,
-                                    color: CeosColors.lightTextMuted,
+                                    color: context.textMuted,
                                   ),
                                   const SizedBox(height: 12),
                                   Text(
@@ -438,7 +438,7 @@ class _AuditoriaScreenState extends ConsumerState<AuditoriaScreen> {
                                                       fecha,
                                                       style: CeosTheme.dataMono(
                                                         fontSize: 10,
-                                                        color: CeosColors.lightTextMuted,
+                                                        color: context.textMuted,
                                                       ),
                                                     ),
                                                   ],
@@ -448,7 +448,7 @@ class _AuditoriaScreenState extends ConsumerState<AuditoriaScreen> {
                                                   'Usuario: $usuario${ip.isNotEmpty ? ' • IP: $ip' : ''}',
                                                   style: CeosTheme.body(
                                                     fontSize: 11,
-                                                    color: CeosColors.lightTextSecondary,
+                                                    color: context.textSecondary,
                                                   ),
                                                 ),
                                                 if (detalles.isNotEmpty) ...[
@@ -457,7 +457,7 @@ class _AuditoriaScreenState extends ConsumerState<AuditoriaScreen> {
                                                     detalles,
                                                     style: CeosTheme.body(
                                                       fontSize: 11,
-                                                      color: CeosColors.lightTextMuted,
+                                                      color: context.textMuted,
                                                     ),
                                                     maxLines: 2,
                                                     overflow: TextOverflow.ellipsis,

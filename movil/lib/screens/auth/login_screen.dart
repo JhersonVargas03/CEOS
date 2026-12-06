@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -18,9 +19,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _identificadorController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  bool _demoraDetectada = false;
+  Timer? _demoraTimer;
 
   @override
   void dispose() {
+    _demoraTimer?.cancel();
     _identificadorController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -28,6 +32,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   void _submit() {
     if (_formKey.currentState?.validate() ?? false) {
+      FocusScope.of(context).unfocus();
+      _demoraTimer?.cancel();
+      setState(() => _demoraDetectada = false);
+      _demoraTimer = Timer(const Duration(seconds: 5), () {
+        if (mounted && ref.read(authNotifierProvider).isLoading) {
+          setState(() => _demoraDetectada = true);
+        }
+      });
       ref.read(authNotifierProvider.notifier).login(
             identificador: _identificadorController.text.trim(),
             password: _passwordController.text,
@@ -40,7 +52,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final authState = ref.watch(authNotifierProvider);
 
     return Scaffold(
-      body: SafeArea(
+      body: GestureDetector(
+        onTap: () => FocusScope.of(context).unfocus(),
+        behavior: HitTestBehavior.translucent,
+        child: SafeArea(
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
@@ -81,7 +96,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       'Gestión Clínica Dental',
                       style: CeosTheme.body(
                         fontSize: 14,
-                        color: CeosColors.lightTextSecondary,
+                        color: context.textSecondary,
                       ),
                     ),
                   ),
@@ -94,7 +109,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       decoration: BoxDecoration(
                         color: CeosColors.statusDangerLight,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: CeosColors.statusDanger.withOpacity(0.3)),
+                        border: Border.all(color: CeosColors.statusDanger.withValues(alpha: 0.3)),
                       ),
                       child: Row(
                         children: [
@@ -208,10 +223,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           )
                         : const Text('Iniciar Sesión'),
                   ),
+                  if (authState.isLoading && _demoraDetectada) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      'Conectando con el servidor, esto puede tardar unos segundos...',
+                      textAlign: TextAlign.center,
+                      style: CeosTheme.body(fontSize: 12, color: context.textSecondary),
+                    ),
+                  ],
                 ],
               ),
             ),
           ),
+        ),
         ),
       ),
     );

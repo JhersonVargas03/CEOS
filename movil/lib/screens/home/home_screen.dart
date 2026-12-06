@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../core/errors/app_exceptions.dart';
 import '../../core/theme/ceos_colors.dart';
 import '../../core/theme/ceos_theme.dart';
 import '../../models/item_navegacion.dart';
@@ -9,7 +10,9 @@ import '../../providers/auth_provider.dart';
 import '../../providers/inventario_providers.dart';
 import '../../providers/notificaciones_provider.dart';
 import '../../providers/permisos_provider.dart';
+import '../../providers/storage_provider.dart';
 import '../../widgets/chip_rol_activo.dart';
+import '../../widgets/escaner_codigo_barras_modal.dart';
 import '../../widgets/icono_notificaciones.dart';
 import '../../widgets/item_actividad_reciente.dart';
 import '../../widgets/selector_area.dart';
@@ -77,7 +80,13 @@ class _SeccionAcciones extends StatelessWidget {
               itemBuilder: (context, index) {
                 final item = grupo.items[index];
                 return InkWell(
-                  onTap: () => context.push(item.route),
+                  onTap: () {
+                    if (item.route == '/inventario') {
+                      context.go('/inventario');
+                    } else {
+                      context.push(item.route);
+                    }
+                  },
                   borderRadius: BorderRadius.circular(14),
                   child: Container(
                     width: 124,
@@ -163,6 +172,110 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
   }
 
+  Future<void> _escanearRapido({
+    required bool puedeEntrada,
+    required bool puedeSalida,
+  }) async {
+    final codigo = await EscanerCodigoBarrasModal.abrir(context);
+    if (codigo == null || codigo.isEmpty || !mounted) return;
+
+    try {
+      final repo = ref.read(inventarioRepositoryProvider);
+      final mat = await repo.buscarMaterialPorCodigoBarras(codigo);
+      if (!mounted) return;
+
+      if (mat == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Código "$codigo" no registrado todavía.'),
+            backgroundColor: CeosColors.statusWarning,
+            action: puedeEntrada
+                ? SnackBarAction(
+                    label: 'Registrar',
+                    textColor: Colors.white,
+                    onPressed: () => context.push('/inventario/registrar-entrada'),
+                  )
+                : null,
+          ),
+        );
+        return;
+      }
+
+      await showModalBottomSheet<void>(
+        context: context,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        builder: (ctx) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  mat.nombre,
+                  style: CeosTheme.heading(fontSize: 17, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${mat.areaNombre} • Stock: ${mat.stockTotal} ${mat.unidadMedida}',
+                  style: CeosTheme.dataMono(
+                    fontSize: 13,
+                    color: CeosColors.areaOdontologia,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    context.push('/inventario/material/${mat.id}');
+                  },
+                  icon: const Icon(PhosphorIconsRegular.eye),
+                  label: const Text('Ver Detalle y Lotes'),
+                ),
+                if (puedeEntrada) ...[
+                  const SizedBox(height: 8),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(backgroundColor: CeosColors.statusSuccess),
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      context.push('/inventario/registrar-entrada?materialId=${mat.id}');
+                    },
+                    icon: const Icon(PhosphorIconsRegular.arrowSquareIn),
+                    label: const Text('Registrar Entrada'),
+                  ),
+                ],
+                if (puedeSalida && mat.stockTotal > 0) ...[
+                  const SizedBox(height: 8),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(backgroundColor: CeosColors.areaOdontologia),
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      context.push('/inventario/registrar-salida?materialId=${mat.id}');
+                    },
+                    icon: const Icon(PhosphorIconsRegular.arrowSquareOut),
+                    label: const Text('Registrar Salida'),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppException.friendlyMessage(e)),
+            backgroundColor: CeosColors.statusDanger,
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(currentUserProvider);
@@ -188,13 +301,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               const ItemNavegacion(
                 label: 'Nueva Entrada',
                 icon: PhosphorIconsRegular.arrowSquareIn,
-                route: '/inventario/entrada',
+                route: '/inventario/registrar-entrada',
                 permisoRequerido: 'registrar_entrada',
               ),
               const ItemNavegacion(
                 label: 'Registrar Salida',
                 icon: PhosphorIconsRegular.arrowSquareOut,
-                route: '/inventario/salida',
+                route: '/inventario/registrar-salida',
                 permisoRequerido: 'registrar_salida',
               ),
               const ItemNavegacion(
@@ -322,6 +435,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                         Row(
                           children: [
+                            IconButton(
+                              icon: const Icon(PhosphorIconsRegular.barcode, size: 24),
+                              tooltip: 'Escanear producto',
+                              onPressed: () => _escanearRapido(
+                                puedeEntrada: esSuperadmin || permisos.contains('registrar_entrada'),
+                                puedeSalida: esSuperadmin || permisos.contains('registrar_salida'),
+                              ),
+                            ),
                             IconoNotificaciones(
                               onTap: () => context.push('/notificaciones'),
                             ),
@@ -365,7 +486,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         child: Center(
                           child: Text(
                             'No tienes acciones directas asignadas.',
-                            style: CeosTheme.body(color: CeosColors.lightTextMuted),
+                            style: CeosTheme.body(color: context.textMuted),
                           ),
                         ),
                       )
@@ -388,7 +509,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             style: CeosTheme.heading(fontSize: 16, fontWeight: FontWeight.bold),
                           ),
                           TextButton(
-                            onPressed: () => context.push('/inventario'),
+                            onPressed: () => context.go('/inventario'),
                             child: Text(
                               'Ver todo',
                               style: CeosTheme.body(
@@ -447,7 +568,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   if (alerta.materialId != null) {
                                     context.push('/inventario/material/${alerta.materialId}');
                                   } else {
-                                    context.push('/inventario');
+                                    context.go('/inventario');
                                   }
                                 },
                               );
@@ -491,7 +612,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 'Aún no registras movimientos recientes en el sistema.',
                                 style: CeosTheme.body(
                                   fontSize: 13,
-                                  color: CeosColors.lightTextMuted,
+                                  color: context.textMuted,
                                 ),
                               ),
                             ),

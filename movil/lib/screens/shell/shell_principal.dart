@@ -102,7 +102,7 @@ class ShellPrincipal extends ConsumerWidget {
                   const SizedBox(height: 8),
                   Text(
                     'No se pudieron validar los permisos de tu cuenta.',
-                    style: CeosTheme.body(color: CeosColors.lightTextSecondary),
+                    style: CeosTheme.body(color: context.textSecondary),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 24),

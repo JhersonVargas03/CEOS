@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../core/errors/app_exceptions.dart';
 import '../../core/theme/ceos_colors.dart';
 import '../../core/theme/ceos_theme.dart';
 import '../../models/inventario_models.dart';
@@ -10,10 +11,19 @@ import '../../providers/storage_provider.dart';
 import '../../widgets/badge_estado.dart';
 import '../../widgets/ceos_shimmer.dart';
 
-class MisSolicitudesScreen extends ConsumerWidget {
+enum _FiltroMisSolicitudes { todas, pendientes, aprobadas, rechazadas }
+
+class MisSolicitudesScreen extends ConsumerStatefulWidget {
   const MisSolicitudesScreen({super.key});
 
-  Future<void> _cancelarSolicitud(BuildContext context, WidgetRef ref, SolicitudModel solicitud) async {
+  @override
+  ConsumerState<MisSolicitudesScreen> createState() => _MisSolicitudesScreenState();
+}
+
+class _MisSolicitudesScreenState extends ConsumerState<MisSolicitudesScreen> {
+  _FiltroMisSolicitudes _filtro = _FiltroMisSolicitudes.todas;
+
+  Future<void> _cancelarSolicitud(BuildContext context, SolicitudModel solicitud) async {
     if (!solicitud.esPendiente) return;
 
     final confirmar = await showDialog<bool>(
@@ -52,7 +62,7 @@ class MisSolicitudesScreen extends ConsumerWidget {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Error al cancelar: $e'),
+              content: Text(AppException.friendlyMessage(e)),
               backgroundColor: CeosColors.statusDanger,
             ),
           );
@@ -62,7 +72,7 @@ class MisSolicitudesScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final solicitudesAsync = ref.watch(misSolicitudesProvider);
 
     return Scaffold(
@@ -86,39 +96,91 @@ class MisSolicitudesScreen extends ConsumerWidget {
           child: solicitudesAsync.when(
             data: (solicitudes) {
               if (solicitudes.isEmpty) {
-                return Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          PhosphorIconsRegular.tray,
-                          size: 48,
-                          color: CeosColors.lightTextMuted,
+                return LayoutBuilder(
+                  builder: (context, constraints) => SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                PhosphorIconsRegular.tray,
+                                size: 48,
+                                color: context.textMuted,
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                'No has realizado solicitudes de reposición.',
+                                style: CeosTheme.heading(fontSize: 15, fontWeight: FontWeight.w600),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 16),
+                              ElevatedButton.icon(
+                                icon: const Icon(PhosphorIconsRegular.plusCircle),
+                                label: const Text('Crear Primera Solicitud'),
+                                onPressed: () => context.push('/inventario/solicitar'),
+                              ),
+                            ],
+                          ),
                         ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'No has realizado solicitudes de reposición.',
-                          style: CeosTheme.heading(fontSize: 15, fontWeight: FontWeight.w600),
-                        ),
-                        const SizedBox(height: 16),
-                        ElevatedButton.icon(
-                          icon: const Icon(PhosphorIconsRegular.plusCircle),
-                          label: const Text('Crear Primera Solicitud'),
-                          onPressed: () => context.push('/inventario/solicitar'),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 );
               }
 
-              return ListView.builder(
-                padding: const EdgeInsets.all(16),
-                itemCount: solicitudes.length,
-                itemBuilder: (context, index) {
-                  final sol = solicitudes[index];
+              final filtradas = switch (_filtro) {
+                _FiltroMisSolicitudes.todas => solicitudes,
+                _FiltroMisSolicitudes.pendientes => solicitudes.where((s) => s.esPendiente).toList(),
+                _FiltroMisSolicitudes.aprobadas =>
+                  solicitudes.where((s) => s.estado.toLowerCase().contains('aprob')).toList(),
+                _FiltroMisSolicitudes.rechazadas =>
+                  solicitudes.where((s) => s.estado.toLowerCase().contains('rechaz')).toList(),
+              };
+
+              return Column(
+                children: [
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+                    child: Row(
+                      children: [
+                        ChoiceChip(
+                          label: Text('Todas (${solicitudes.length})'),
+                          selected: _filtro == _FiltroMisSolicitudes.todas,
+                          onSelected: (_) => setState(() => _filtro = _FiltroMisSolicitudes.todas),
+                        ),
+                        const SizedBox(width: 8),
+                        ChoiceChip(
+                          label: const Text('Pendientes'),
+                          selected: _filtro == _FiltroMisSolicitudes.pendientes,
+                          onSelected: (_) => setState(() => _filtro = _FiltroMisSolicitudes.pendientes),
+                        ),
+                        const SizedBox(width: 8),
+                        ChoiceChip(
+                          label: const Text('Aprobadas'),
+                          selected: _filtro == _FiltroMisSolicitudes.aprobadas,
+                          onSelected: (_) => setState(() => _filtro = _FiltroMisSolicitudes.aprobadas),
+                        ),
+                        const SizedBox(width: 8),
+                        ChoiceChip(
+                          label: const Text('Rechazadas'),
+                          selected: _filtro == _FiltroMisSolicitudes.rechazadas,
+                          onSelected: (_) => setState(() => _filtro = _FiltroMisSolicitudes.rechazadas),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: ListView.builder(
+                      padding: const EdgeInsets.all(16),
+                      itemCount: filtradas.length,
+                      itemBuilder: (context, index) {
+                        final sol = filtradas[index];
 
                   return Card(
                     margin: const EdgeInsets.only(bottom: 12),
@@ -147,7 +209,7 @@ class MisSolicitudesScreen extends ConsumerWidget {
                             'Cantidad: ${sol.cantidad} unidades • Motivo: ${sol.motivo}',
                             style: CeosTheme.body(
                               fontSize: 13,
-                              color: CeosColors.lightTextSecondary,
+                              color: context.textSecondary,
                             ),
                           ),
                           if (sol.comentario != null && sol.comentario!.isNotEmpty) ...[
@@ -156,7 +218,7 @@ class MisSolicitudesScreen extends ConsumerWidget {
                               'Nota: "${sol.comentario}"',
                               style: CeosTheme.body(
                                 fontSize: 12,
-                                color: CeosColors.lightTextMuted,
+                                color: context.textMuted,
                               ),
                             ),
                           ],
@@ -198,7 +260,7 @@ class MisSolicitudesScreen extends ConsumerWidget {
                                   style: TextButton.styleFrom(foregroundColor: CeosColors.statusDanger),
                                   icon: const Icon(PhosphorIconsRegular.xCircle, size: 16),
                                   label: const Text('Cancelar'),
-                                  onPressed: () => _cancelarSolicitud(context, ref, sol),
+                                  onPressed: () => _cancelarSolicitud(context, sol),
                                 ),
                               ],
                             ),
@@ -208,10 +270,32 @@ class MisSolicitudesScreen extends ConsumerWidget {
                     ),
                   );
                 },
-              );
+              ),
+            ),
+          ],
+        );
             },
             loading: () => const SkeletonListaMateriales(),
-            error: (e, _) => Center(child: Text('Error: $e')),
+            error: (e, _) => Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      AppException.friendlyMessage(e),
+                      textAlign: TextAlign.center,
+                      style: CeosTheme.body(color: CeosColors.statusDanger),
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton(
+                      onPressed: () => ref.invalidate(misSolicitudesProvider),
+                      child: const Text('Reintentar'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       ),

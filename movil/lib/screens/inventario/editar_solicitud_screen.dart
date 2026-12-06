@@ -8,6 +8,7 @@ import '../../core/theme/ceos_theme.dart';
 import '../../models/inventario_models.dart';
 import '../../providers/inventario_providers.dart';
 import '../../providers/storage_provider.dart';
+import '../../widgets/botones_cantidad_rapida.dart';
 
 class EditarSolicitudScreen extends ConsumerStatefulWidget {
   final int solicitudId;
@@ -116,7 +117,7 @@ class _EditarSolicitudScreenState extends ConsumerState<EditarSolicitudScreen> {
       });
     } catch (e) {
       setState(() {
-        _errorMessage = e.toString();
+        _errorMessage = AppException.friendlyMessage(e);
         _isLoading = false;
       });
     }
@@ -140,7 +141,10 @@ class _EditarSolicitudScreenState extends ConsumerState<EditarSolicitudScreen> {
         ),
         title: const Text('Editar Solicitud'),
       ),
-      body: SafeArea(
+      body: GestureDetector(
+        onTap: () => FocusScope.of(context).unfocus(),
+        behavior: HitTestBehavior.translucent,
+        child: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -152,7 +156,7 @@ class _EditarSolicitudScreenState extends ConsumerState<EditarSolicitudScreen> {
                   decoration: BoxDecoration(
                     color: CeosColors.statusDangerLight,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: CeosColors.statusDanger.withOpacity(0.3)),
+                    border: Border.all(color: CeosColors.statusDanger.withValues(alpha: 0.3)),
                   ),
                   child: Text(
                     _errorMessage!,
@@ -185,6 +189,7 @@ class _EditarSolicitudScreenState extends ConsumerState<EditarSolicitudScreen> {
                   prefixIcon: Icon(PhosphorIconsRegular.hash),
                 ),
               ),
+              BotonesCantidadRapida(controller: _cantidadController),
               const SizedBox(height: 16),
 
               DropdownButtonFormField<String>(
@@ -219,6 +224,7 @@ class _EditarSolicitudScreenState extends ConsumerState<EditarSolicitudScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

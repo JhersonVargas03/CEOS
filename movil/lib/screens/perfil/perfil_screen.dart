@@ -349,7 +349,7 @@ class _PerfilScreenState extends ConsumerState<PerfilScreen> {
                       const SizedBox(height: 4),
                       Text(
                         '@${user.username} • ${user.correoInterno}',
-                        style: CeosTheme.body(fontSize: 13, color: CeosColors.lightTextSecondary),
+                        style: CeosTheme.body(fontSize: 13, color: context.textSecondary),
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 12),
@@ -463,7 +463,7 @@ class _PerfilScreenState extends ConsumerState<PerfilScreen> {
                       Expanded(
                         child: Text(
                           'Para iniciar sesión puedes usar tu usuario (@${user.username}) o tu correo (${user.correoInterno}).',
-                          style: CeosTheme.body(fontSize: 12, color: CeosColors.lightTextSecondary),
+                          style: CeosTheme.body(fontSize: 12, color: context.textSecondary),
                         ),
                       ),
                     ],
@@ -581,7 +581,7 @@ class _PerfilScreenState extends ConsumerState<PerfilScreen> {
                         ),
                         subtitle: Text(
                           'Actualiza tu clave de acceso al sistema',
-                          style: CeosTheme.body(fontSize: 12, color: CeosColors.lightTextSecondary),
+                          style: CeosTheme.body(fontSize: 12, color: context.textSecondary),
                         ),
                         trailing: const Icon(PhosphorIconsRegular.caretRight, size: 16),
                         onTap: _mostrarDialogoCambiarPassword,
@@ -607,7 +607,7 @@ class _PerfilScreenState extends ConsumerState<PerfilScreen> {
                           user.telegramVinculado
                               ? 'Vinculado y listo para recibir alertas'
                               : 'Revisa la vinculación con el bot de Telegram',
-                          style: CeosTheme.body(fontSize: 12, color: CeosColors.lightTextSecondary),
+                          style: CeosTheme.body(fontSize: 12, color: context.textSecondary),
                         ),
                         trailing: Icon(
                           user.telegramVinculado
@@ -778,7 +778,7 @@ class _PerfilScreenState extends ConsumerState<PerfilScreen> {
                                 style: CeosTheme.heading(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
-                                  color: CeosColors.lightTextSecondary,
+                                  color: context.textSecondary,
                                 ),
                               ),
                             ],
@@ -788,7 +788,7 @@ class _PerfilScreenState extends ConsumerState<PerfilScreen> {
                             'Toca para comprobar actualizaciones',
                             style: CeosTheme.body(
                               fontSize: 11,
-                              color: CeosColors.lightTextMuted,
+                              color: context.textMuted,
                             ),
                           ),
                         ],

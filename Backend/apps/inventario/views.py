@@ -461,7 +461,7 @@ class MaterialDetailView(APIView):
         material = get_object_or_404(Material, id=material_id)
         tiene_movimientos = (
             Lote.objects.filter(material=material).exists()
-            or AjusteInventario.objects.filter(material=material).exists()
+            or AjusteInventario.objects.filter(lote__material=material).exists()
             or SolicitudMaterial.objects.filter(material=material).exists()
         )
 
@@ -717,7 +717,11 @@ class AjusteListCreateView(APIView):
             qs = qs.filter(lote__material_id=material_id)
 
         qs = qs.order_by('-fecha_hora')
-        return Response(AjusteInventarioSerializer(qs, many=True).data)
+        try:
+            limit = min(max(int(request.query_params.get('limit', 200)), 1), 500)
+        except (TypeError, ValueError):
+            limit = 200
+        return Response(AjusteInventarioSerializer(qs[:limit], many=True).data)
 
     def post(self, request):
         serializer = AjusteCreateSerializer(data=request.data)
@@ -891,7 +895,12 @@ class SolicitudListCreateView(APIView):
         if solicitante_id:
             qs = qs.filter(solicitante_id=solicitante_id)
 
-        return Response(SolicitudMaterialSerializer(qs, many=True).data)
+        try:
+            limit = min(max(int(request.query_params.get('limit', 200)), 1), 500)
+        except (TypeError, ValueError):
+            limit = 200
+
+        return Response(SolicitudMaterialSerializer(qs[:limit], many=True).data)
 
     def post(self, request):
         permisos_usuario = obtener_permisos_efectivos(request.user)

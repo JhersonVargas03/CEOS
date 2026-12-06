@@ -282,7 +282,7 @@ class _EditarRolScreenState extends ConsumerState<EditarRolScreen> {
                     title: Text(modulo, style: CeosTheme.heading(fontSize: 14, fontWeight: FontWeight.w600)),
                     subtitle: Text(
                       '$seleccionadosEnModulo de ${permisosModulo.length} permisos asignados',
-                      style: CeosTheme.body(fontSize: 11, color: CeosColors.lightTextMuted),
+                      style: CeosTheme.body(fontSize: 11, color: context.textMuted),
                     ),
                     children: permisosModulo.map((p) {
                       final isChecked = _isSuperadminRole || _permisosSeleccionadosCodigos.contains(p.codigo);

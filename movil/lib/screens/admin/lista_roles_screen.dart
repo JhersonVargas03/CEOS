@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../core/errors/app_exceptions.dart';
 import '../../core/theme/ceos_colors.dart';
 import '../../core/theme/ceos_theme.dart';
 import '../../models/admin_models.dart';
@@ -126,7 +127,7 @@ class _ListaRolesScreenState extends ConsumerState<ListaRolesScreen> {
                             ),
                             subtitle: Text(
                               r.descripcion.isNotEmpty ? r.descripcion : 'Sin descripción',
-                              style: CeosTheme.body(fontSize: 12, color: CeosColors.lightTextSecondary),
+                              style: CeosTheme.body(fontSize: 12, color: context.textSecondary),
                             ),
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -179,27 +180,26 @@ class _ListaRolesScreenState extends ConsumerState<ListaRolesScreen> {
     );
 
     if (confirmed == true && mounted) {
+      final messenger = ScaffoldMessenger.of(context);
       try {
         final repo = ref.read(adminRepositoryProvider);
         await repo.eliminarRol(rol.id);
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Rol "${rol.nombre}" eliminado correctamente.'),
-              backgroundColor: CeosColors.statusSuccess,
-            ),
-          );
-        }
+        if (!mounted) return;
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text('Rol "${rol.nombre}" eliminado correctamente.'),
+            backgroundColor: CeosColors.statusSuccess,
+          ),
+        );
         await _cargarRoles();
       } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Error al eliminar el rol: $e'),
-              backgroundColor: CeosColors.statusDanger,
-            ),
-          );
-        }
+        if (!mounted) return;
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(AppException.friendlyMessage(e)),
+            backgroundColor: CeosColors.statusDanger,
+          ),
+        );
       }
     }
   }

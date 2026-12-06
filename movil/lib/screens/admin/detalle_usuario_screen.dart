@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
-import '../../core/errors/app_exceptions.dart';
 import '../../core/theme/ceos_colors.dart';
 import '../../core/theme/ceos_theme.dart';
 import '../../models/admin_models.dart';
@@ -264,8 +263,8 @@ class _DetalleUsuarioScreenState extends ConsumerState<DetalleUsuarioScreen>
                       children: [
                         Text('Usuario: ${u.username}', style: CeosTheme.heading(fontSize: 16, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 4),
-                        Text('Correo: ${u.correoInterno}', style: CeosTheme.body(fontSize: 13, color: CeosColors.lightTextSecondary)),
-                        Text('Teléfono: ${u.telefono.isNotEmpty ? u.telefono : "No registrado"}', style: CeosTheme.body(fontSize: 13, color: CeosColors.lightTextSecondary)),
+                        Text('Correo: ${u.correoInterno}', style: CeosTheme.body(fontSize: 13, color: context.textSecondary)),
+                        Text('Teléfono: ${u.telefono.isNotEmpty ? u.telefono : "No registrado"}', style: CeosTheme.body(fontSize: 13, color: context.textSecondary)),
                         const SizedBox(height: 8),
                         Row(
                           children: [
@@ -344,7 +343,7 @@ class _DetalleUsuarioScreenState extends ConsumerState<DetalleUsuarioScreen>
             // Tab 2: Historial / Auditoría
             _historial.isEmpty
                 ? Center(
-                    child: Text('No hay registros de auditoría para este usuario.', style: CeosTheme.body(color: CeosColors.lightTextMuted)),
+                    child: Text('No hay registros de auditoría para este usuario.', style: CeosTheme.body(color: context.textMuted)),
                   )
                 : ListView.builder(
                     padding: const EdgeInsets.all(16),

@@ -131,16 +131,29 @@ class _DetalleMaterialScreenState extends ConsumerState<DetalleMaterialScreen>
       return Scaffold(
         appBar: AppBar(title: const Text('Detalle de Material')),
         body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text('Error: $_errorMessage'),
-              const SizedBox(height: 12),
-              ElevatedButton(
-                onPressed: _cargarDetalle,
-                child: const Text('Reintentar'),
-              ),
-            ],
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(
+                  PhosphorIconsRegular.warningCircle,
+                  size: 48,
+                  color: CeosColors.statusDanger,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  _errorMessage ?? 'No se pudo cargar el detalle del material.',
+                  textAlign: TextAlign.center,
+                  style: CeosTheme.body(color: context.textSecondary),
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: _cargarDetalle,
+                  child: const Text('Reintentar'),
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -162,6 +175,11 @@ class _DetalleMaterialScreenState extends ConsumerState<DetalleMaterialScreen>
         ),
         title: Text(mat.nombre),
         actions: [
+          IconButton(
+            icon: const Icon(PhosphorIconsRegular.arrowClockwise),
+            tooltip: 'Actualizar',
+            onPressed: _cargarDetalle,
+          ),
           if (puedeGestionarCatalogo)
             IconButton(
               icon: const Icon(PhosphorIconsRegular.pencilSimple),
@@ -184,7 +202,7 @@ class _DetalleMaterialScreenState extends ConsumerState<DetalleMaterialScreen>
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: Theme.of(context).cardColor,
-                border: Border(bottom: BorderSide(color: Colors.grey.withOpacity(0.2))),
+                border: Border(bottom: BorderSide(color: Colors.grey.withValues(alpha: 0.2))),
               ),
               child: Row(
                 children: [
@@ -212,8 +230,24 @@ class _DetalleMaterialScreenState extends ConsumerState<DetalleMaterialScreen>
                         const SizedBox(height: 2),
                         Text(
                           '${mat.areaNombre} • ${mat.categoriaNombre}',
-                          style: CeosTheme.body(fontSize: 12, color: CeosColors.lightTextSecondary),
+                          style: CeosTheme.body(fontSize: 12, color: context.textSecondary),
                         ),
+                        if (mat.codigoBarras != null && mat.codigoBarras!.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              Icon(PhosphorIconsRegular.barcode, size: 13, color: context.textMuted),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  mat.codigoBarras!,
+                                  style: CeosTheme.dataMono(fontSize: 11, color: context.textMuted),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -230,7 +264,7 @@ class _DetalleMaterialScreenState extends ConsumerState<DetalleMaterialScreen>
                       ),
                       Text(
                         '${mat.unidadMedida} (mín. ${mat.stockMinimo})',
-                        style: CeosTheme.body(fontSize: 11, color: CeosColors.lightTextMuted),
+                        style: CeosTheme.body(fontSize: 11, color: context.textMuted),
                       ),
                     ],
                   ),
@@ -242,7 +276,7 @@ class _DetalleMaterialScreenState extends ConsumerState<DetalleMaterialScreen>
             TabBar(
               controller: _tabController,
               labelColor: CeosColors.areaOdontologia,
-              unselectedLabelColor: CeosColors.lightTextSecondary,
+              unselectedLabelColor: context.textSecondary,
               indicatorColor: CeosColors.areaOdontologia,
               tabs: [
                 const Tab(text: 'Lotes Activos'),
@@ -271,7 +305,7 @@ class _DetalleMaterialScreenState extends ConsumerState<DetalleMaterialScreen>
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
                 color: Theme.of(context).cardColor,
-                border: Border(top: BorderSide(color: Colors.grey.withOpacity(0.2))),
+                border: Border(top: BorderSide(color: Colors.grey.withValues(alpha: 0.2))),
               ),
               child: Row(
                 children: [
@@ -349,7 +383,7 @@ class _DetalleMaterialScreenState extends ConsumerState<DetalleMaterialScreen>
               Text(
                 'Este material aún no tiene stock registrado.',
                 textAlign: TextAlign.center,
-                style: CeosTheme.body(color: CeosColors.lightTextMuted),
+                style: CeosTheme.body(color: context.textMuted),
               ),
               const SizedBox(height: 12),
               ElevatedButton.icon(
@@ -434,7 +468,7 @@ class _DetalleMaterialScreenState extends ConsumerState<DetalleMaterialScreen>
       return Center(
         child: Text(
           'No hay movimientos registrados.',
-          style: CeosTheme.body(color: CeosColors.lightTextMuted),
+          style: CeosTheme.body(color: context.textMuted),
         ),
       );
     }
@@ -460,7 +494,7 @@ class _DetalleMaterialScreenState extends ConsumerState<DetalleMaterialScreen>
             decoration: BoxDecoration(
               color: CeosColors.statusWarningLight,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: CeosColors.statusWarning.withOpacity(0.3)),
+              border: Border.all(color: CeosColors.statusWarning.withValues(alpha: 0.3)),
             ),
             child: Row(
               children: [

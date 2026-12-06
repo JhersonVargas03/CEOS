@@ -9,10 +9,14 @@ import '../../core/theme/ceos_theme.dart';
 import '../../models/inventario_models.dart';
 import '../../providers/inventario_providers.dart';
 import '../../providers/permisos_provider.dart';
+import '../../providers/storage_provider.dart';
 import '../../widgets/card_material.dart';
 import '../../widgets/ceos_shimmer.dart';
 import '../../widgets/chips_categoria.dart';
+import '../../widgets/escaner_codigo_barras_modal.dart';
 import '../../widgets/selector_area.dart';
+
+enum _FiltroEstadoStock { todos, bajo, sinStock }
 
 class ListaMaterialesScreen extends ConsumerStatefulWidget {
   const ListaMaterialesScreen({super.key});
@@ -25,6 +29,7 @@ class _ListaMaterialesScreenState extends ConsumerState<ListaMaterialesScreen> {
   final TextEditingController _searchController = TextEditingController();
   Timer? _debounceTimer;
   int? _categoriaSeleccionadaId;
+  _FiltroEstadoStock _filtroEstado = _FiltroEstadoStock.todos;
 
   @override
   void initState() {
@@ -62,6 +67,100 @@ class _ListaMaterialesScreenState extends ConsumerState<ListaMaterialesScreen> {
     );
   }
 
+  void _mostrarGuiaRapida(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Guía rápida de Inventario',
+                    style: CeosTheme.heading(fontSize: 17, fontWeight: FontWeight.bold),
+                  ),
+                  IconButton(
+                    icon: const Icon(PhosphorIconsRegular.x),
+                    onPressed: () => Navigator.pop(ctx),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              const _ItemGuiaRapida(
+                color: CeosColors.statusSuccess,
+                titulo: 'Colores de estado',
+                descripcion: 'Verde = stock normal • Amarillo = stock bajo • Rojo = sin stock.',
+              ),
+              const SizedBox(height: 10),
+              const _ItemGuiaRapida(
+                color: CeosColors.areaOdontologia,
+                titulo: 'Entrada, Salida y Ajuste',
+                descripcion: 'Entrada suma lotes nuevos • Salida descuenta lo que vence antes • Ajuste corrige conteos físicos.',
+              ),
+              const SizedBox(height: 10),
+              const _ItemGuiaRapida(
+                color: CeosColors.statusWarning,
+                titulo: 'Escáner con cámara (opcional)',
+                descripcion: 'Escanea cajas con código de barras para buscarlas al instante o crear materiales nuevos sin escribir.',
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _escanearParaBuscar(bool puedeRegistrarEntrada) async {
+    final codigo = await EscanerCodigoBarrasModal.abrir(context);
+    if (codigo == null || codigo.isEmpty || !mounted) return;
+
+    try {
+      final repo = ref.read(inventarioRepositoryProvider);
+      final mat = await repo.buscarMaterialPorCodigoBarras(codigo);
+      if (!mounted) return;
+
+      if (mat != null) {
+        await context.push('/inventario/material/${mat.id}');
+        if (mounted) {
+          ref.invalidate(materialesFiltradosProvider);
+        }
+        return;
+      }
+
+      _searchController.text = codigo;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('No hay ningún material registrado con el código "$codigo".'),
+          backgroundColor: CeosColors.statusWarning,
+          action: puedeRegistrarEntrada
+              ? SnackBarAction(
+                  label: 'Registrar',
+                  textColor: Colors.white,
+                  onPressed: () => context.push('/inventario/registrar-entrada'),
+                )
+              : null,
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppException.friendlyMessage(e)),
+            backgroundColor: CeosColors.statusDanger,
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final areaSeleccionada = ref.watch(areaSeleccionadaProvider);
@@ -91,6 +190,11 @@ class _ListaMaterialesScreenState extends ConsumerState<ListaMaterialesScreen> {
         ),
         title: const Text('Inventario de Materiales'),
         actions: [
+          IconButton(
+            icon: const Icon(PhosphorIconsRegular.question, size: 22),
+            tooltip: 'Guía rápida',
+            onPressed: () => _mostrarGuiaRapida(context),
+          ),
           if (puedeGestionarCatalogo)
             IconButton(
               icon: const Icon(PhosphorIconsRegular.slidersHorizontal, size: 22),
@@ -119,24 +223,42 @@ class _ListaMaterialesScreenState extends ConsumerState<ListaMaterialesScreen> {
               ),
             ),
 
-            // Search Bar con Debounce (HU-412)
+            // Search Bar con Debounce + Escáner (HU-412)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              child: TextField(
-                controller: _searchController,
-                decoration: InputDecoration(
-                  hintText: 'Buscar material por nombre o código...',
-                  prefixIcon: const Icon(PhosphorIconsRegular.magnifyingGlass, size: 20),
-                  suffixIcon: _searchController.text.isNotEmpty
-                      ? IconButton(
-                          icon: const Icon(PhosphorIconsRegular.x, size: 18),
-                          onPressed: () {
-                            _searchController.clear();
-                            _onSearchChanged();
-                          },
-                        )
-                      : null,
-                ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _searchController,
+                      decoration: InputDecoration(
+                        hintText: 'Buscar material por nombre o código...',
+                        prefixIcon: const Icon(PhosphorIconsRegular.magnifyingGlass, size: 20),
+                        suffixIcon: _searchController.text.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(PhosphorIconsRegular.x, size: 18),
+                                onPressed: () {
+                                  _searchController.clear();
+                                  _onSearchChanged();
+                                },
+                              )
+                            : null,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton.outlined(
+                    onPressed: () => _escanearParaBuscar(puedeRegistrarEntrada),
+                    icon: const Icon(PhosphorIconsRegular.barcode, size: 22),
+                    tooltip: 'Escanear código de barras',
+                    style: IconButton.styleFrom(
+                      foregroundColor: CeosColors.areaOdontologia,
+                      side: BorderSide(color: CeosColors.areaOdontologia.withValues(alpha: 0.5)),
+                      padding: const EdgeInsets.all(12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+                ],
               ),
             ),
 
@@ -157,12 +279,55 @@ class _ListaMaterialesScreenState extends ConsumerState<ListaMaterialesScreen> {
                 orElse: () => const SizedBox.shrink(),
               ),
 
-            const SizedBox(height: 6),
+            // Chips rápidos de estado de stock
+            materialesAsync.maybeWhen(
+              data: (todos) {
+                final bajos = todos.where((m) => m.stockTotal > 0 && m.stockTotal <= m.stockMinimo).length;
+                final sinStock = todos.where((m) => m.stockTotal == 0).length;
+                return SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  child: Row(
+                    children: [
+                      ChoiceChip(
+                        label: Text('Todos (${todos.length})'),
+                        selected: _filtroEstado == _FiltroEstadoStock.todos,
+                        onSelected: (_) => setState(() => _filtroEstado = _FiltroEstadoStock.todos),
+                      ),
+                      const SizedBox(width: 8),
+                      ChoiceChip(
+                        label: Text('Stock bajo ($bajos)'),
+                        selected: _filtroEstado == _FiltroEstadoStock.bajo,
+                        selectedColor: CeosColors.statusWarning.withValues(alpha: 0.2),
+                        onSelected: (_) => setState(() => _filtroEstado = _FiltroEstadoStock.bajo),
+                      ),
+                      const SizedBox(width: 8),
+                      ChoiceChip(
+                        label: Text('Sin stock ($sinStock)'),
+                        selected: _filtroEstado == _FiltroEstadoStock.sinStock,
+                        selectedColor: CeosColors.statusDanger.withValues(alpha: 0.2),
+                        onSelected: (_) => setState(() => _filtroEstado = _FiltroEstadoStock.sinStock),
+                      ),
+                    ],
+                  ),
+                );
+              },
+              orElse: () => const SizedBox.shrink(),
+            ),
+
+            const SizedBox(height: 4),
 
             // Lista de Materiales con pull-to-refresh
             Expanded(
               child: materialesAsync.when(
-                data: (materiales) {
+                data: (todosMateriales) {
+                  final materiales = switch (_filtroEstado) {
+                    _FiltroEstadoStock.todos => todosMateriales,
+                    _FiltroEstadoStock.bajo =>
+                      todosMateriales.where((m) => m.stockTotal > 0 && m.stockTotal <= m.stockMinimo).toList(),
+                    _FiltroEstadoStock.sinStock =>
+                      todosMateriales.where((m) => m.stockTotal == 0).toList(),
+                  };
                   if (materiales.isEmpty) {
                     return Center(
                       child: Padding(
@@ -292,6 +457,50 @@ class _ListaMaterialesScreenState extends ConsumerState<ListaMaterialesScreen> {
               },
             )
           : null,
+    );
+  }
+}
+
+class _ItemGuiaRapida extends StatelessWidget {
+  final Color color;
+  final String titulo;
+  final String descripcion;
+
+  const _ItemGuiaRapida({
+    required this.color,
+    required this.titulo,
+    required this.descripcion,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          margin: const EdgeInsets.only(top: 5),
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                titulo,
+                style: CeosTheme.heading(fontSize: 13.5, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                descripcion,
+                style: CeosTheme.body(fontSize: 12.5, color: context.textSecondary),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

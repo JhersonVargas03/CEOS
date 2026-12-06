@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
@@ -10,6 +11,8 @@ import '../../models/inventario_models.dart';
 import '../../providers/inventario_providers.dart';
 import '../../providers/permisos_provider.dart';
 import '../../providers/storage_provider.dart';
+import '../../widgets/botones_cantidad_rapida.dart';
+import '../../widgets/escaner_codigo_barras_modal.dart';
 import '../../widgets/selector_area_modal.dart';
 import '../../widgets/selector_material_modal.dart';
 
@@ -32,8 +35,63 @@ class _NuevaSalidaScreenState extends ConsumerState<NuevaSalidaScreen> {
   MaterialModel? _materialSeleccionado;
   bool _enRevision = false;
   bool _isLoading = false;
+  bool _buscandoCodigo = false;
   String? _errorMessage;
   bool _errorPorStockInsuficiente = false;
+
+  Future<void> _escanearMaterial() async {
+    final codigo = await EscanerCodigoBarrasModal.abrir(context);
+    if (codigo == null || codigo.isEmpty || !mounted) return;
+
+    setState(() {
+      _buscandoCodigo = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final repo = ref.read(inventarioRepositoryProvider);
+      final mat = await repo.buscarMaterialPorCodigoBarras(codigo);
+      if (!mounted) return;
+
+      if (mat == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('No hay ningún material registrado con el código "$codigo".'),
+            backgroundColor: CeosColors.statusWarning,
+          ),
+        );
+        return;
+      }
+
+      if (mat.stockTotal <= 0) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${mat.nombre} no tiene stock disponible para salida.'),
+            backgroundColor: CeosColors.statusWarning,
+          ),
+        );
+        return;
+      }
+
+      final areas = ref.read(areasProvider).valueOrNull ?? [];
+      setState(() {
+        _materialSeleccionado = mat;
+        _areaSeleccionada = areas.where((a) => a.id == mat.areaId).firstOrNull ?? _areaSeleccionada;
+        _errorPorStockInsuficiente = false;
+      });
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppException.friendlyMessage(e)),
+            backgroundColor: CeosColors.statusDanger,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _buscandoCodigo = false);
+    }
+  }
 
   @override
   void initState() {
@@ -126,11 +184,13 @@ class _NuevaSalidaScreenState extends ConsumerState<NuevaSalidaScreen> {
       ref.invalidate(alertasActivasProvider);
 
       if (mounted) {
-        // Mensaje de éxito simple sin datos de lote (HU-415)
+        HapticFeedback.mediumImpact();
+        final stockPrev = _materialSeleccionado!.stockTotal;
+        final stockNuevo = (stockPrev - cant).clamp(0, 999999);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Salida de $cant ${_materialSeleccionado!.unidadMedida} de ${_materialSeleccionado!.nombre} registrada.',
+              'Salida registrada: ${_materialSeleccionado!.nombre} ($stockPrev → $stockNuevo ${_materialSeleccionado!.unidadMedida}).',
             ),
             backgroundColor: CeosColors.statusSuccess,
           ),
@@ -182,7 +242,10 @@ class _NuevaSalidaScreenState extends ConsumerState<NuevaSalidaScreen> {
         ),
         title: Text(_enRevision ? 'Revisión de Salida' : 'Registrar Salida'),
       ),
-      body: SafeArea(
+      body: GestureDetector(
+        onTap: () => FocusScope.of(context).unfocus(),
+        behavior: HitTestBehavior.translucent,
+        child: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -194,7 +257,7 @@ class _NuevaSalidaScreenState extends ConsumerState<NuevaSalidaScreen> {
                   decoration: BoxDecoration(
                     color: CeosColors.statusDangerLight,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: CeosColors.statusDanger.withOpacity(0.4)),
+                    border: Border.all(color: CeosColors.statusDanger.withValues(alpha: 0.4)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -319,55 +382,83 @@ class _NuevaSalidaScreenState extends ConsumerState<NuevaSalidaScreen> {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          InkWell(
-                            onTap: () async {
-                              final mat = await SelectorMaterialModal.show(
-                                context: context,
-                                materiales: materiales,
-                                areaId: _areaSeleccionada?.id,
-                                titulo: _areaSeleccionada != null
-                                    ? 'Materiales con Stock de ${_areaSeleccionada!.nombre}'
-                                    : 'Seleccionar Material para Salida',
-                                soloConStock: true,
-                              );
-                              if (mat != null) {
-                                setState(() {
-                                  _materialSeleccionado = mat;
-                                  if (_areaSeleccionada == null || _areaSeleccionada!.id != mat.areaId) {
-                                    final areas = ref.read(areasProvider).valueOrNull ?? [];
-                                    _areaSeleccionada = areas.where((a) => a.id == mat.areaId).firstOrNull;
-                                  }
-                                });
-                              }
-                            },
-                            borderRadius: BorderRadius.circular(10),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                              decoration: BoxDecoration(
-                                border: Border.all(color: Colors.grey.withValues(alpha: 0.3)),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Row(
-                                children: [
-                                  const Icon(PhosphorIconsRegular.magnifyingGlass, color: CeosColors.areaOdontologia),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Text(
-                                      _areaSeleccionada != null
-                                          ? 'Buscar o seleccionar material con stock en ${_areaSeleccionada!.nombre}...'
-                                          : 'Buscar o seleccionar material con stock...',
-                                      style: CeosTheme.body(color: CeosColors.lightTextSecondary),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: InkWell(
+                                  onTap: () async {
+                                    final mat = await SelectorMaterialModal.show(
+                                      context: context,
+                                      materiales: materiales,
+                                      areaId: _areaSeleccionada?.id,
+                                      titulo: _areaSeleccionada != null
+                                          ? 'Materiales con Stock de ${_areaSeleccionada!.nombre}'
+                                          : 'Seleccionar Material para Salida',
+                                      soloConStock: true,
+                                    );
+                                    if (mat != null) {
+                                      setState(() {
+                                        _materialSeleccionado = mat;
+                                        if (_areaSeleccionada == null || _areaSeleccionada!.id != mat.areaId) {
+                                          final areas = ref.read(areasProvider).valueOrNull ?? [];
+                                          _areaSeleccionada = areas.where((a) => a.id == mat.areaId).firstOrNull;
+                                        }
+                                      });
+                                    }
+                                  },
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                                    decoration: BoxDecoration(
+                                      border: Border.all(color: Colors.grey.withValues(alpha: 0.3)),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        const Icon(PhosphorIconsRegular.magnifyingGlass, color: CeosColors.areaOdontologia),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Text(
+                                            _areaSeleccionada != null
+                                                ? 'Buscar material en ${_areaSeleccionada!.nombre}...'
+                                                : 'Buscar o seleccionar material...',
+                                            style: CeosTheme.body(color: context.textSecondary),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        const Icon(PhosphorIconsRegular.caretDown, size: 16, color: CeosColors.lightTextMuted),
+                                      ],
                                     ),
                                   ),
-                                  const Icon(PhosphorIconsRegular.caretDown, size: 16, color: CeosColors.lightTextMuted),
-                                ],
+                                ),
                               ),
-                            ),
+                              const SizedBox(width: 8),
+                              SizedBox(
+                                height: 50,
+                                child: OutlinedButton.icon(
+                                  onPressed: _buscandoCodigo ? null : _escanearMaterial,
+                                  icon: _buscandoCodigo
+                                      ? const SizedBox(
+                                          width: 18,
+                                          height: 18,
+                                          child: CircularProgressIndicator(strokeWidth: 2),
+                                        )
+                                      : const Icon(PhosphorIconsRegular.barcode, size: 20),
+                                  label: const Text('Escanear'),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: CeosColors.areaOdontologia,
+                                    side: const BorderSide(color: CeosColors.areaOdontologia),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 6),
                           Text(
                             '${conStock.length} materiales con stock disponible${_areaSeleccionada != null ? ' en ${_areaSeleccionada!.nombre}' : ''}',
-                            style: CeosTheme.body(fontSize: 11, color: CeosColors.lightTextMuted),
+                            style: CeosTheme.body(fontSize: 11, color: context.textMuted),
                           ),
                         ],
                       );
@@ -381,7 +472,7 @@ class _NuevaSalidaScreenState extends ConsumerState<NuevaSalidaScreen> {
                     decoration: BoxDecoration(
                       color: CeosColors.areaOdontologiaLight,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: CeosColors.areaOdontologia.withOpacity(0.3)),
+                      border: Border.all(color: CeosColors.areaOdontologia.withValues(alpha: 0.3)),
                     ),
                     child: Row(
                       children: [
@@ -428,6 +519,10 @@ class _NuevaSalidaScreenState extends ConsumerState<NuevaSalidaScreen> {
                     suffixText: _materialSeleccionado?.unidadMedida ?? 'unidades',
                   ),
                 ),
+                BotonesCantidadRapida(
+                  controller: _cantidadController,
+                  maxValor: _materialSeleccionado?.stockTotal,
+                ),
 
                 const SizedBox(height: 16),
 
@@ -453,7 +548,7 @@ class _NuevaSalidaScreenState extends ConsumerState<NuevaSalidaScreen> {
                   decoration: BoxDecoration(
                     color: Theme.of(context).cardColor,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.grey.withOpacity(0.2)),
+                    border: Border.all(color: Colors.grey.withValues(alpha: 0.2)),
                   ),
                   child: Column(
                     children: [
@@ -465,7 +560,7 @@ class _NuevaSalidaScreenState extends ConsumerState<NuevaSalidaScreen> {
                       const SizedBox(height: 16),
                       Text(
                         'Vas a registrar la salida de:',
-                        style: CeosTheme.body(fontSize: 14, color: CeosColors.lightTextSecondary),
+                        style: CeosTheme.body(fontSize: 14, color: context.textSecondary),
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 8),
@@ -486,8 +581,8 @@ class _NuevaSalidaScreenState extends ConsumerState<NuevaSalidaScreen> {
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        'El descuento se realizará automáticamente por orden de vencimiento (FEFO).',
-                        style: CeosTheme.body(fontSize: 12, color: CeosColors.lightTextMuted),
+                        'Se descontará automáticamente primero del lote que vence más pronto.',
+                        style: CeosTheme.body(fontSize: 12, color: context.textMuted),
                         textAlign: TextAlign.center,
                       ),
                     ],
@@ -521,6 +616,7 @@ class _NuevaSalidaScreenState extends ConsumerState<NuevaSalidaScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

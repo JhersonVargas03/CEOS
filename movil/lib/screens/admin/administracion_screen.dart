@@ -74,7 +74,7 @@ class AdministracionScreen extends ConsumerWidget {
                                   user.correoInterno,
                                   style: CeosTheme.body(
                                     fontSize: 13,
-                                    color: CeosColors.lightTextSecondary,
+                                    color: context.textSecondary,
                                   ),
                                 ),
                                 const SizedBox(height: 6),
@@ -85,10 +85,10 @@ class AdministracionScreen extends ConsumerWidget {
                               ],
                             ),
                           ),
-                          const Icon(
+                          Icon(
                             PhosphorIconsRegular.caretRight,
                             size: 20,
-                            color: CeosColors.lightTextSecondary,
+                            color: context.textSecondary,
                           ),
                         ],
                       ),
@@ -124,10 +124,10 @@ class AdministracionScreen extends ConsumerWidget {
                       ),
                       child: Column(
                         children: [
-                          const Icon(
+                          Icon(
                             PhosphorIconsRegular.shieldSlash,
                             size: 40,
-                            color: CeosColors.lightTextMuted,
+                            color: context.textMuted,
                           ),
                           const SizedBox(height: 12),
                           Text(
@@ -143,7 +143,7 @@ class AdministracionScreen extends ConsumerWidget {
                             textAlign: TextAlign.center,
                             style: CeosTheme.body(
                               fontSize: 13,
-                              color: CeosColors.lightTextSecondary,
+                              color: context.textSecondary,
                             ),
                           ),
                           const SizedBox(height: 16),
@@ -243,7 +243,7 @@ class AdministracionScreen extends ConsumerWidget {
                     'Editar datos personales, teléfono y contraseña',
                     style: CeosTheme.body(
                       fontSize: 12,
-                      color: CeosColors.lightTextSecondary,
+                      color: context.textSecondary,
                     ),
                   ),
                   trailing: const Icon(
@@ -316,7 +316,7 @@ class AdministracionScreen extends ConsumerWidget {
                               style: CeosTheme.heading(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
-                                color: CeosColors.lightTextSecondary,
+                                color: context.textSecondary,
                               ),
                             ),
                           ],
@@ -326,7 +326,7 @@ class AdministracionScreen extends ConsumerWidget {
                           'Toca para comprobar actualizaciones',
                           style: CeosTheme.body(
                             fontSize: 11,
-                            color: CeosColors.lightTextMuted,
+                            color: context.textMuted,
                           ),
                         ),
                       ],

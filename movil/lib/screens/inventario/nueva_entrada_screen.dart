@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -10,6 +11,7 @@ import '../../core/theme/ceos_theme.dart';
 import '../../models/inventario_models.dart';
 import '../../providers/inventario_providers.dart';
 import '../../providers/storage_provider.dart';
+import '../../widgets/botones_cantidad_rapida.dart';
 import '../../widgets/escaner_codigo_barras_modal.dart';
 
 enum _ModoEntrada {
@@ -227,12 +229,18 @@ class _NuevaEntradaScreenState extends ConsumerState<NuevaEntradaScreen> {
       final alertaStr = _fechaAlerta != null ? fmt.format(_fechaAlerta!) : null;
 
       String nombreConfirmacion;
+      int? stockAnterior;
+      String unidadConfirmacion = _unidadController.text.trim().isNotEmpty
+          ? _unidadController.text.trim()
+          : 'unidades';
 
       if (_modo == _ModoEntrada.loteExistente) {
         if (_materialSeleccionado == null) {
           setState(() => _errorMessage = 'Selecciona un material');
           return;
         }
+        stockAnterior = _materialSeleccionado!.stockTotal;
+        unidadConfirmacion = _materialSeleccionado!.unidadMedida;
         await repo.registrarEntrada(
           materialId: _materialSeleccionado!.id,
           cantidad: cantidad,
@@ -270,13 +278,13 @@ class _NuevaEntradaScreenState extends ConsumerState<NuevaEntradaScreen> {
       ref.invalidate(alertasActivasProvider);
 
       if (mounted) {
+        HapticFeedback.mediumImpact();
+        final mensaje = (_modo == _ModoEntrada.crearYEntrar || stockAnterior == null)
+            ? 'Material "$nombreConfirmacion" creado con $cantidad $unidadConfirmacion de entrada.'
+            : 'Entrada registrada: $nombreConfirmacion ($stockAnterior → ${stockAnterior + cantidad} $unidadConfirmacion).';
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              _modo == _ModoEntrada.crearYEntrar
-                  ? 'Material "$nombreConfirmacion" creado con $cantidad unidades de entrada.'
-                  : 'Entrada de $cantidad unidades de $nombreConfirmacion registrada con éxito.',
-            ),
+            content: Text(mensaje),
             backgroundColor: CeosColors.statusSuccess,
           ),
         );
@@ -330,7 +338,10 @@ class _NuevaEntradaScreenState extends ConsumerState<NuevaEntradaScreen> {
         ),
         title: Text(title),
       ),
-      body: SafeArea(
+      body: GestureDetector(
+        onTap: () => FocusScope.of(context).unfocus(),
+        behavior: HitTestBehavior.translucent,
+        child: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Form(
@@ -393,6 +404,7 @@ class _NuevaEntradaScreenState extends ConsumerState<NuevaEntradaScreen> {
               ],
             ),
           ),
+        ),
         ),
       ),
     );
@@ -884,6 +896,7 @@ class _NuevaEntradaScreenState extends ConsumerState<NuevaEntradaScreen> {
           return null;
         },
       ),
+      BotonesCantidadRapida(controller: _cantidadController),
       const SizedBox(height: 12),
 
       // Fecha de caducidad

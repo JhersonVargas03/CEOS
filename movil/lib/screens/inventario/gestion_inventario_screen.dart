@@ -112,7 +112,7 @@ class _GestionInventarioScreenState extends ConsumerState<GestionInventarioScree
                         ),
                         Text(
                           'Registrar lotes recibidos y existencias',
-                          style: CeosTheme.body(fontSize: 11, color: CeosColors.lightTextSecondary),
+                          style: CeosTheme.body(fontSize: 11, color: context.textSecondary),
                         ),
                       ],
                     ),
@@ -209,7 +209,7 @@ class _GestionInventarioScreenState extends ConsumerState<GestionInventarioScree
                             _materialSearchQuery.isEmpty
                                 ? 'No hay materiales en el catálogo'
                                 : 'No se encontraron coincidencias',
-                            style: CeosTheme.heading(fontSize: 15, color: CeosColors.lightTextSecondary),
+                            style: CeosTheme.heading(fontSize: 15, color: context.textSecondary),
                           ),
                         ],
                       ),
@@ -349,7 +349,7 @@ class _GestionInventarioScreenState extends ConsumerState<GestionInventarioScree
                     const SizedBox(height: 12),
                     Text(
                       'No hay categorías registradas',
-                      style: CeosTheme.heading(fontSize: 15, color: CeosColors.lightTextSecondary),
+                      style: CeosTheme.heading(fontSize: 15, color: context.textSecondary),
                     ),
                   ],
                 ),
@@ -392,11 +392,11 @@ class _GestionInventarioScreenState extends ConsumerState<GestionInventarioScree
                             cat.descripcion,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: CeosTheme.body(fontSize: 12, color: CeosColors.lightTextSecondary),
+                            style: CeosTheme.body(fontSize: 12, color: context.textSecondary),
                           )
                         : Text(
                             'Ícono: ${cat.icono}',
-                            style: CeosTheme.dataMono(fontSize: 11, color: Colors.grey[600]),
+                            style: CeosTheme.dataMono(fontSize: 11, color: context.textMuted),
                           ),
                     trailing: IconButton(
                       icon: const Icon(PhosphorIconsRegular.pencilSimple, size: 20, color: CeosColors.areaOdontologia),
@@ -452,7 +452,7 @@ class _GestionInventarioScreenState extends ConsumerState<GestionInventarioScree
                     const SizedBox(height: 12),
                     Text(
                       'No hay áreas registradas',
-                      style: CeosTheme.heading(fontSize: 15, color: CeosColors.lightTextSecondary),
+                      style: CeosTheme.heading(fontSize: 15, color: context.textSecondary),
                     ),
                   ],
                 ),
@@ -495,11 +495,11 @@ class _GestionInventarioScreenState extends ConsumerState<GestionInventarioScree
                             area.descripcion,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: CeosTheme.body(fontSize: 12, color: CeosColors.lightTextSecondary),
+                            style: CeosTheme.body(fontSize: 12, color: context.textSecondary),
                           )
                         : Text(
                             'Ícono: ${area.icono}',
-                            style: CeosTheme.dataMono(fontSize: 11, color: Colors.grey[600]),
+                            style: CeosTheme.dataMono(fontSize: 11, color: context.textMuted),
                           ),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,

@@ -344,7 +344,7 @@ class UsuarioAdminListCreateView(APIView):
     codigo_permiso = 'gestionar_usuarios'
 
     def get(self, request):
-        usuarios = Usuario.objects.all()
+        usuarios = Usuario.objects.prefetch_related('usuario_roles__rol').all()
         return Response(UsuarioAdminSerializer(usuarios, many=True).data, status=status.HTTP_200_OK)
 
     def post(self, request):

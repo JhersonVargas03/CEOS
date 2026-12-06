@@ -231,7 +231,7 @@ class _RecuperarPasswordScreenState extends ConsumerState<RecuperarPasswordScree
         const SizedBox(height: 6),
         Text(
           'Ingresa tu usuario o correo. Si la cuenta existe, te enviaremos un código de seguridad por tu canal vinculado.',
-          style: CeosTheme.body(fontSize: 13, color: CeosColors.lightTextSecondary),
+          style: CeosTheme.body(fontSize: 13, color: context.textSecondary),
         ),
         const SizedBox(height: 24),
         TextField(
@@ -267,7 +267,7 @@ class _RecuperarPasswordScreenState extends ConsumerState<RecuperarPasswordScree
         const SizedBox(height: 6),
         Text(
           'Ingresa el código de 6 dígitos que recibiste en Telegram / Mensajería.',
-          style: CeosTheme.body(fontSize: 13, color: CeosColors.lightTextSecondary),
+          style: CeosTheme.body(fontSize: 13, color: context.textSecondary),
         ),
         const SizedBox(height: 20),
         InputCodigoOTP(
@@ -316,7 +316,7 @@ class _RecuperarPasswordScreenState extends ConsumerState<RecuperarPasswordScree
         const SizedBox(height: 6),
         Text(
           'Define una nueva clave segura para tu cuenta.',
-          style: CeosTheme.body(fontSize: 13, color: CeosColors.lightTextSecondary),
+          style: CeosTheme.body(fontSize: 13, color: context.textSecondary),
         ),
         const SizedBox(height: 20),
         TextField(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/errors/app_exceptions.dart';
 import '../../core/theme/ceos_colors.dart';
 import '../../core/theme/ceos_theme.dart';
 import '../../models/inventario_models.dart';
@@ -46,7 +47,7 @@ class _TodasSolicitudesScreenState extends ConsumerState<TodasSolicitudesScreen>
       });
     } catch (e) {
       setState(() {
-        _errorMessage = e.toString();
+        _errorMessage = AppException.friendlyMessage(e);
         _isLoading = false;
       });
     }
@@ -120,7 +121,7 @@ class _TodasSolicitudesScreenState extends ConsumerState<TodasSolicitudesScreen>
                               children: [
                                 const Icon(PhosphorIconsRegular.warningCircle, size: 48, color: CeosColors.statusDanger),
                                 const SizedBox(height: 12),
-                                Text('Error: $_errorMessage', textAlign: TextAlign.center),
+                                Text(_errorMessage!, textAlign: TextAlign.center),
                                 const SizedBox(height: 16),
                                 ElevatedButton.icon(
                                   onPressed: _cargarSolicitudes,
@@ -132,10 +133,21 @@ class _TodasSolicitudesScreenState extends ConsumerState<TodasSolicitudesScreen>
                           ),
                         )
                       : _solicitudes.isEmpty
-                          ? Center(
-                              child: Text(
-                                'No se encontraron solicitudes con este filtro.',
-                                style: CeosTheme.body(color: CeosColors.lightTextMuted),
+                          ? RefreshIndicator(
+                              onRefresh: _cargarSolicitudes,
+                              child: LayoutBuilder(
+                                builder: (context, constraints) => SingleChildScrollView(
+                                  physics: const AlwaysScrollableScrollPhysics(),
+                                  child: ConstrainedBox(
+                                    constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                                    child: Center(
+                                      child: Text(
+                                        'No se encontraron solicitudes con este filtro.',
+                                        style: CeosTheme.body(color: context.textMuted),
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               ),
                             )
                           : RefreshIndicator(

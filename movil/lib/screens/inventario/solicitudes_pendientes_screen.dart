@@ -51,7 +51,7 @@ class SolicitudesPendientesScreen extends ConsumerWidget {
                         const SizedBox(height: 4),
                         Text(
                           'Todas las peticiones del personal han sido atendidas.',
-                          style: CeosTheme.body(color: CeosColors.lightTextSecondary),
+                          style: CeosTheme.body(color: context.textSecondary),
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 16),
@@ -111,13 +111,13 @@ class SolicitudesPendientesScreen extends ConsumerWidget {
                           const SizedBox(height: 6),
                           Text(
                             'Solicitado por: ${sol.usuarioNombre} • Motivo: ${sol.motivo}',
-                            style: CeosTheme.body(fontSize: 13, color: CeosColors.lightTextSecondary),
+                            style: CeosTheme.body(fontSize: 13, color: context.textSecondary),
                           ),
                           if (sol.comentario != null && sol.comentario!.isNotEmpty) ...[
                             const SizedBox(height: 4),
                             Text(
                               'Nota: "${sol.comentario}"',
-                              style: CeosTheme.body(fontSize: 12, color: CeosColors.lightTextMuted),
+                              style: CeosTheme.body(fontSize: 12, color: context.textMuted),
                             ),
                           ],
                           const Divider(height: 20),
@@ -153,7 +153,26 @@ class SolicitudesPendientesScreen extends ConsumerWidget {
               );
             },
             loading: () => const SkeletonListaMateriales(),
-            error: (e, _) => Center(child: Text('Error: $e')),
+            error: (e, _) => Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      AppException.friendlyMessage(e),
+                      textAlign: TextAlign.center,
+                      style: CeosTheme.body(color: CeosColors.statusDanger),
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton(
+                      onPressed: () => ref.invalidate(solicitudesPendientesProvider),
+                      child: const Text('Reintentar'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -268,7 +287,7 @@ class SolicitudesPendientesScreen extends ConsumerWidget {
                           } catch (e) {
                             setModalState(() {
                               isSubmitting = false;
-                              modalError = 'Error: $e';
+                              modalError = AppException.friendlyMessage(e);
                             });
                           }
                         },

@@ -34,7 +34,6 @@ class _PrimerLoginScreenState extends ConsumerState<PrimerLoginScreen> {
 
   // Paso 2: Telegram
   String? _telegramLink;
-  bool _telegramVinculado = false;
   Timer? _pollingTimer;       // polling automático en Paso 2
   bool _pollingActivo = false;
 
@@ -122,7 +121,6 @@ class _PrimerLoginScreenState extends ConsumerState<PrimerLoginScreen> {
       );
       setState(() {
         _telegramLink = data['deep_link'] as String? ?? data['bot_url'] as String? ?? 'https://t.me/Ceos_Clibot';
-        _telegramVinculado = data['vinculado'] as bool? ?? false;
       });
     } catch (_) {}
 
@@ -157,7 +155,6 @@ class _PrimerLoginScreenState extends ConsumerState<PrimerLoginScreen> {
             } catch (_) {}
           }
           setState(() {
-            _telegramVinculado = true;
             _otpEnviado = true;
             _pollingActivo = false;
             _pasoActual = 3;
@@ -195,7 +192,6 @@ class _PrimerLoginScreenState extends ConsumerState<PrimerLoginScreen> {
           } catch (_) {}
         }
         setState(() {
-          _telegramVinculado = true;
           _otpEnviado = true;
           _pasoActual = 3;
           _isLoading = false;
@@ -426,7 +422,7 @@ class _PrimerLoginScreenState extends ConsumerState<PrimerLoginScreen> {
         const SizedBox(height: 6),
         Text(
           'Por seguridad de la clínica, debes cambiar tu clave temporal antes de comenzar a operar.',
-          style: CeosTheme.body(fontSize: 13, color: CeosColors.lightTextSecondary),
+          style: CeosTheme.body(fontSize: 13, color: context.textSecondary),
         ),
         const SizedBox(height: 20),
         TextField(
@@ -502,7 +498,7 @@ class _PrimerLoginScreenState extends ConsumerState<PrimerLoginScreen> {
         const SizedBox(height: 6),
         Text(
           'Recibirás alertas críticas de stock, notificaciones de solicitudes y códigos de seguridad directamente en Telegram.',
-          style: CeosTheme.body(fontSize: 13, color: CeosColors.lightTextSecondary),
+          style: CeosTheme.body(fontSize: 13, color: context.textSecondary),
         ),
         const SizedBox(height: 24),
         Container(
@@ -529,7 +525,7 @@ class _PrimerLoginScreenState extends ConsumerState<PrimerLoginScreen> {
                 'Toca el botón de abajo, presiona START en Telegram y copia el código de 6 dígitos que te enviará el bot.',
                 style: CeosTheme.body(
                   fontSize: 13,
-                  color: CeosColors.lightTextSecondary,
+                  color: context.textSecondary,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -620,7 +616,7 @@ class _PrimerLoginScreenState extends ConsumerState<PrimerLoginScreen> {
         const SizedBox(height: 6),
         Text(
           'Utilizado para recuperación de cuenta en caso de emergencias fuera de la clínica.',
-          style: CeosTheme.body(fontSize: 13, color: CeosColors.lightTextSecondary),
+          style: CeosTheme.body(fontSize: 13, color: context.textSecondary),
         ),
         const SizedBox(height: 20),
         if (!_otpEnviado) ...[

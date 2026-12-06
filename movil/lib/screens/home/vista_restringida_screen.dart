@@ -106,7 +106,7 @@ class VistaRestringidaScreen extends ConsumerWidget {
                   ),
                   subtitle: Text(
                     'Descargar PDF de tus movimientos pasados',
-                    style: CeosTheme.body(fontSize: 12, color: CeosColors.lightTextSecondary),
+                    style: CeosTheme.body(fontSize: 12, color: context.textSecondary),
                   ),
                   trailing: const Icon(PhosphorIconsRegular.caretRight, size: 16),
                   onTap: () => context.push('/inventario/reportes'),
@@ -133,7 +133,7 @@ class VistaRestringidaScreen extends ConsumerWidget {
                       child: Center(
                         child: Text(
                           'No hay registros en tu historial.',
-                          style: CeosTheme.body(color: CeosColors.lightTextMuted),
+                          style: CeosTheme.body(color: context.textMuted),
                         ),
                       ),
                     );

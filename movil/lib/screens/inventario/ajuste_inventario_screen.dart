@@ -9,6 +9,7 @@ import '../../core/theme/ceos_theme.dart';
 import '../../models/inventario_models.dart';
 import '../../providers/inventario_providers.dart';
 import '../../providers/storage_provider.dart';
+import '../../widgets/escaner_codigo_barras_modal.dart';
 import '../../widgets/selector_area_modal.dart';
 import '../../widgets/selector_material_modal.dart';
 
@@ -34,7 +35,51 @@ class _AjusteInventarioScreenState extends ConsumerState<AjusteInventarioScreen>
   LoteModel? _loteSeleccionado;
   String _motivoSeleccionado = 'Diferencia en conteo físico';
   bool _isLoading = false;
+  bool _buscandoCodigo = false;
   String? _errorMessage;
+
+  Future<void> _escanearMaterial() async {
+    final codigo = await EscanerCodigoBarrasModal.abrir(context);
+    if (codigo == null || codigo.isEmpty || !mounted) return;
+
+    setState(() {
+      _buscandoCodigo = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final repo = ref.read(inventarioRepositoryProvider);
+      final mat = await repo.buscarMaterialPorCodigoBarras(codigo);
+      if (!mounted) return;
+
+      if (mat == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('No hay ningún material registrado con el código "$codigo".'),
+            backgroundColor: CeosColors.statusWarning,
+          ),
+        );
+        return;
+      }
+
+      final areas = ref.read(areasProvider).valueOrNull ?? [];
+      setState(() {
+        _areaSeleccionada = areas.where((a) => a.id == mat.areaId).firstOrNull ?? _areaSeleccionada;
+      });
+      await _onMaterialChanged(mat);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppException.friendlyMessage(e)),
+            backgroundColor: CeosColors.statusDanger,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _buscandoCodigo = false);
+    }
+  }
 
   final List<String> _catalogoMotivos = [
     'Diferencia en conteo físico',
@@ -242,7 +287,10 @@ class _AjusteInventarioScreenState extends ConsumerState<AjusteInventarioScreen>
         ),
         title: const Text('Ajuste Manual de Inventario'),
       ),
-      body: SafeArea(
+      body: GestureDetector(
+        onTap: () => FocusScope.of(context).unfocus(),
+        behavior: HitTestBehavior.translucent,
+        child: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -381,60 +429,91 @@ class _AjusteInventarioScreenState extends ConsumerState<AjusteInventarioScreen>
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        InkWell(
-                          onTap: () async {
-                            final mat = await SelectorMaterialModal.show(
-                              context: context,
-                              materiales: materiales,
-                              areaId: _areaSeleccionada?.id,
-                              titulo: _areaSeleccionada != null
-                                  ? 'Materiales de ${_areaSeleccionada!.nombre}'
-                                  : 'Seleccionar Material para Ajuste',
-                            );
-                            if (mat != null) {
-                              _onMaterialChanged(mat);
-                              if (_areaSeleccionada == null || _areaSeleccionada!.id != mat.areaId) {
-                                final areas = ref.read(areasProvider).valueOrNull ?? [];
-                                setState(() {
-                                  _areaSeleccionada = areas.where((a) => a.id == mat.areaId).firstOrNull;
-                                });
-                              }
-                            }
-                          },
-                          borderRadius: BorderRadius.circular(10),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                            decoration: BoxDecoration(
-                              border: Border.all(color: Colors.grey.withValues(alpha: 0.3)),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(PhosphorIconsRegular.magnifyingGlass, color: CeosColors.areaOdontologia),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    _areaSeleccionada != null
-                                        ? 'Buscar o seleccionar material en ${_areaSeleccionada!.nombre}...'
-                                        : 'Buscar o seleccionar material...',
-                                    style: CeosTheme.body(color: CeosColors.lightTextSecondary),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: InkWell(
+                                onTap: () async {
+                                  final mat = await SelectorMaterialModal.show(
+                                    context: context,
+                                    materiales: materiales,
+                                    areaId: _areaSeleccionada?.id,
+                                    titulo: _areaSeleccionada != null
+                                        ? 'Materiales de ${_areaSeleccionada!.nombre}'
+                                        : 'Seleccionar Material para Ajuste',
+                                  );
+                                  if (mat != null) {
+                                    _onMaterialChanged(mat);
+                                    if (_areaSeleccionada == null || _areaSeleccionada!.id != mat.areaId) {
+                                      final areas = ref.read(areasProvider).valueOrNull ?? [];
+                                      setState(() {
+                                        _areaSeleccionada = areas.where((a) => a.id == mat.areaId).firstOrNull;
+                                      });
+                                    }
+                                  }
+                                },
+                                borderRadius: BorderRadius.circular(10),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                                  decoration: BoxDecoration(
+                                    border: Border.all(color: Colors.grey.withValues(alpha: 0.3)),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      const Icon(PhosphorIconsRegular.magnifyingGlass, color: CeosColors.areaOdontologia),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Text(
+                                          _areaSeleccionada != null
+                                              ? 'Buscar material en ${_areaSeleccionada!.nombre}...'
+                                              : 'Buscar o seleccionar material...',
+                                          style: CeosTheme.body(color: context.textSecondary),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      Icon(PhosphorIconsRegular.caretDown, size: 16, color: context.textMuted),
+                                    ],
                                   ),
                                 ),
-                                const Icon(PhosphorIconsRegular.caretDown, size: 16, color: CeosColors.lightTextMuted),
-                              ],
+                              ),
                             ),
-                          ),
+                            const SizedBox(width: 8),
+                            SizedBox(
+                              height: 50,
+                              child: OutlinedButton.icon(
+                                onPressed: _buscandoCodigo ? null : _escanearMaterial,
+                                icon: _buscandoCodigo
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(strokeWidth: 2),
+                                      )
+                                    : const Icon(PhosphorIconsRegular.barcode, size: 20),
+                                label: const Text('Escanear'),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: CeosColors.areaOdontologia,
+                                  side: const BorderSide(color: CeosColors.areaOdontologia),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 6),
                         Text(
                           '${materialesDelArea.length} materiales disponibles${_areaSeleccionada != null ? ' en ${_areaSeleccionada!.nombre}' : ''}',
-                          style: CeosTheme.body(fontSize: 11, color: CeosColors.lightTextMuted),
+                          style: CeosTheme.body(fontSize: 11, color: context.textMuted),
                         ),
                       ],
                     );
                   },
                   loading: () => const LinearProgressIndicator(),
-                  error: (e, _) => Text('Error: $e'),
+                  error: (e, _) => Text(
+                    AppException.friendlyMessage(e),
+                    style: CeosTheme.body(color: CeosColors.statusDanger),
+                  ),
                 )
               else
                 Container(
@@ -613,6 +692,7 @@ class _AjusteInventarioScreenState extends ConsumerState<AjusteInventarioScreen>
             ],
           ),
         ),
+      ),
       ),
     );
   }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../core/constants/icon_catalog.dart';
+import '../../core/errors/app_exceptions.dart';
 import '../../core/theme/ceos_colors.dart';
 import '../../core/theme/ceos_theme.dart';
 import '../../models/inventario_models.dart';
@@ -173,7 +174,7 @@ class _CrearEditarAreaScreenState extends ConsumerState<CrearEditarAreaScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error al guardar área: $e'),
+            content: Text(AppException.friendlyMessage(e)),
             backgroundColor: CeosColors.statusDanger,
           ),
         );

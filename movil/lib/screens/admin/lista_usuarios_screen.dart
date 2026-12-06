@@ -110,7 +110,7 @@ class _ListaUsuariosScreenState extends ConsumerState<ListaUsuariosScreen> {
                           ? Center(
                               child: Text(
                                 'No se encontraron usuarios.',
-                                style: CeosTheme.body(color: CeosColors.lightTextMuted),
+                                style: CeosTheme.body(color: context.textMuted),
                               ),
                             )
                           : RefreshIndicator(

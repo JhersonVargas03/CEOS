@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/inventario_models.dart';
-import '../repositories/inventario_repository.dart';
 import 'storage_provider.dart';
 
 final areasProvider = FutureProvider<List<AreaModel>>((ref) async {
